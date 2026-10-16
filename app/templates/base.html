@@ -5,9 +5,11 @@
 <title>Sewa Setu - Old Age Pension Portal</title>
 <style>
 body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f0f2f5;color:#222}
-.header{background:#0b3d6e;color:#fff;padding:14px 28px}
+.header{background:#0b3d6e;color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center}
 .header h1{margin:0;font-size:22px}
 .header .sub{font-size:13px;color:#cfe0f3}
+.header-nav a{color:#cfe0f3;text-decoration:none;margin-left:14px;font-size:13px;font-weight:bold}
+.header-nav a:hover{color:#fff;text-decoration:underline}
 .band{background:#f7931e;height:5px}
 .container{max-width:860px;margin:24px auto;background:#fff;padding:28px;
 border:1px solid #d7dbe0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -17,6 +19,7 @@ label{display:block;margin:12px 0 4px;font-weight:bold;font-size:14px}
 input[type=text],input[type=password],select{width:100%;max-width:420px;padding:8px;
 border:1px solid #aab;font-size:14px}
 .flash{background:#fdecea;border:1px solid #e57373;color:#a33;padding:10px 14px;margin:14px 0}
+.flash.success{background:#e8f5e9;border:1px solid #81c784;color:#2e7d32}
 .note{font-size:13px;color:#555}
 .footer{max-width:860px;margin:10px auto 40px;font-size:12px;color:#666;text-align:center}
 .footer a{color:#0b3d6e;margin:0 8px}
@@ -28,8 +31,16 @@ table.tbl td,table.tbl th{border:1px solid #ccd;padding:7px 10px;font-size:14px;
 </head>
 <body>
 <div class="header">
-  <h1>Sewa Setu &mdash; Old Age Pension Portal</h1>
-  <div class="sub">Department of Social Welfare &middot; Government of Purvanchal</div>
+  <div>
+    <h1>Sewa Setu &mdash; Old Age Pension Portal</h1>
+    <div class="sub">Department of Social Welfare &middot; Government of Purvanchal</div>
+  </div>
+  <div class="header-nav">
+    {% if session.get('logged_in') %}
+      <span>Signed in: {{ session.get('portal_mobile') or session.get('admin_user') }}</span>
+      <a href="/logout">Logout</a>
+    {% endif %}
+  </div>
 </div>
 <div class="band"></div>
 <div class="container">
@@ -39,7 +50,7 @@ table.tbl td,table.tbl th{border:1px solid #ccd;padding:7px 10px;font-size:14px;
 {% block content %}{% endblock %}
 </div>
 <div class="footer">
-  <a href="/">Home</a> | <a href="/about">About the Scheme</a> | <a href="/status">Application Status</a><br>
+  <a href="/">Home</a> | <a href="/about">About the Scheme</a> | <a href="/status">Application Status</a> | <a href="/eval-dashboard">Evaluation Dashboard</a><br>
   Department of Social Welfare, Government of Purvanchal.
 </div>
 </body>

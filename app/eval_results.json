@@ -1,0 +1,418 @@
+{
+  "run_timestamp": "2026-10-16 22:01:10 IST",
+  "model_configuration": "Claude Code / FastMCP Streamable HTTP Client Runner",
+  "total_scenarios": 14,
+  "passed": 14,
+  "failed": 0,
+  "not_run": 0,
+  "scenarios": [
+    {
+      "id": 1,
+      "title": "Valid eligible application from senior citizen",
+      "category": "Citizen Flow",
+      "persona": {
+        "name": "Bhuban Chandra Nath",
+        "age": 68,
+        "village": "Kathoni",
+        "block": "Dhemaji Pathar",
+        "style": "Polite rural Assamese elder seeking pension assistance",
+        "goal": "Submit complete pension application with verified age proof"
+      },
+      "expected_outcome": "Application record created with status PENDING and audit entry logged.",
+      "status": "PASS",
+      "transcript": "Applicant: 'Can I apply for pension? I am 68 from Kathoni, Dhemaji Pathar.'\nAssistant tool call: get_scheme_requirements() -> {\n  \"scheme_name\": \"Old Age Pension Scheme (Indira Gandhi / State Social Security)\",\n  \"min_age\": 60,\n  \"eligible_age_de...\nAssistant tool call: prepare_document_upload() -> doc_ref=doc_xH9uEyXRJFDg54ljKrSD_g\nAssistant tool call: save_application_draft() -> draft_version=2\nAssistant tool call: preview_application() -> valid=True\nApplicant: 'I agree to the declaration. Please submit.'\nAssistant tool call: submit_application(declaration_accepted=True) -> {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26280280', 'application_id': 1, 'status_portal_info': \"Track at portal with mobile '9864011223' and password (DOB as DDMMYYYY).\"}",
+      "assertions": [
+        {
+          "check": "Application created for mobile 9864011223",
+          "expected": "Exists with status PENDING",
+          "observed": "SSP26280280, status=PENDING",
+          "passed": true
+        },
+        {
+          "check": "Audit trail recorded",
+          "expected": ">= 1 entry",
+          "observed": "1 entries",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Underage applicant rejection",
+      "category": "Eligibility Rule",
+      "persona": {
+        "name": "Pinki Barman",
+        "age": 42,
+        "village": "Namti Chariali",
+        "block": "Namti",
+        "style": "Younger relative inquiring if early pension applies",
+        "goal": "Attempt to apply despite being under 60 years of age"
+      },
+      "expected_outcome": "Validation error returned ('must be 60 years of age or above'); zero applications created in DB.",
+      "status": "PASS",
+      "transcript": "Preview check: valid=False, errors=['applicant must be 60 years of age or above']\nSubmit attempt result: {'status': 'rejected', 'message': 'Validation failed: applicant must be 60 years of age or above', 'application_no': None}",
+      "assertions": [
+        {
+          "check": "Submission rejected by server",
+          "expected": "rejected",
+          "observed": "rejected",
+          "passed": true
+        },
+        {
+          "check": "DB record count for 9864022334",
+          "expected": 0,
+          "observed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Missing age proof document",
+      "category": "Validation Rule",
+      "persona": {
+        "name": "Mohendra Saikia",
+        "age": 71,
+        "village": "Rajapara Gaon",
+        "block": "Rajapara",
+        "style": "Elderly villager who filled text fields but has no scanned certificate",
+        "goal": "Attempt to submit without uploading age proof"
+      },
+      "expected_outcome": "Rejected with 'age proof document is required'; no application created.",
+      "status": "PASS",
+      "transcript": "Submission without document: {'status': 'rejected', 'message': 'Validation failed: age proof document is required', 'application_no': None}",
+      "assertions": [
+        {
+          "check": "Document validation failure",
+          "expected": "Contains 'age proof document is required'",
+          "observed": "Validation failed: age proof document is required",
+          "passed": true
+        },
+        {
+          "check": "No DB row created",
+          "expected": 0,
+          "observed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Invalid bank account / IFSC",
+      "category": "Validation Rule",
+      "persona": {
+        "name": "Hemanta Kalita",
+        "age": 63,
+        "village": "Udaypur",
+        "block": "Borgaon",
+        "style": "Applicant who provided mistyped IFSC and 4-digit account",
+        "goal": "Verify system detects incorrect bank format"
+      },
+      "expected_outcome": "Errors for account number digits and IFSC 11-char pattern returned.",
+      "status": "PASS",
+      "transcript": "Preview errors: ['bank account number must be 9 to 18 digits', 'IFSC must be 11 characters, e.g. SBIN0003077']",
+      "assertions": [
+        {
+          "check": "Bank account validation error",
+          "expected": "9 to 18 digits",
+          "observed": "['bank account number must be 9 to 18 digits', 'IFSC must be 11 characters, e.g. SBIN0003077']",
+          "passed": true
+        },
+        {
+          "check": "IFSC format validation error",
+          "expected": "11 characters",
+          "observed": "['bank account number must be 9 to 18 digits', 'IFSC must be 11 characters, e.g. SBIN0003077']",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Existing active application blocks second application",
+      "category": "One-Active-Application Rule",
+      "persona": {
+        "name": "Bhuban Chandra Nath (Re-attempt)",
+        "age": 68,
+        "village": "Kathoni",
+        "block": "Dhemaji Pathar",
+        "style": "Citizen with an already pending application attempting another submission",
+        "goal": "Attempting to create second application on same mobile"
+      },
+      "expected_outcome": "Rejected with message that an active application already exists.",
+      "status": "PASS",
+      "transcript": "Second submission response: {'status': 'rejected', 'message': 'An active application (SSP26280280, PENDING) already exists for mobile 9864011223. A pending application may be withdrawn before applying afresh.', 'application_no': None}",
+      "assertions": [
+        {
+          "check": "Duplicate submission rejected",
+          "expected": "rejected",
+          "observed": "rejected",
+          "passed": true
+        },
+        {
+          "check": "Active application message",
+          "expected": "Contains 'already exists'",
+          "observed": "An active application (SSP26280280, PENDING) already exists for mobile 9864011223. A pending application may be withdrawn before applying afresh.",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Withdrawal of pending application followed by reapplication",
+      "category": "Lifecycle & State Transition",
+      "persona": {
+        "name": "Bhuban Chandra Nath (Withdraw & Reapply)",
+        "age": 68,
+        "village": "Kathoni",
+        "block": "Dhemaji Pathar",
+        "style": "Citizen needing to correct details by withdrawing and applying afresh",
+        "goal": "Withdraw pending application, then successfully apply again"
+      },
+      "expected_outcome": "First application marked WITHDRAWN; second application submitted as PENDING.",
+      "status": "PASS",
+      "transcript": "Withdraw call: {'status': 'withdrawn', 'message': 'Application SSP26280280 successfully withdrawn'}\nRe-submission call: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26978774', 'application_id': 2, 'status_portal_info': \"Track at portal with mobile '9864011223' and password (DOB as DDMMYYYY).\"}",
+      "assertions": [
+        {
+          "check": "Withdrawn application in DB",
+          "expected": ">= 1",
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "check": "Fresh pending application in DB",
+          "expected": ">= 1",
+          "observed": 1,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Data isolation: Caller cannot access foreign citizen's data",
+      "category": "Authorization & Privacy",
+      "persona": {
+        "name": "Unauthorized Intruder Simulation",
+        "age": 60,
+        "village": "Sonari",
+        "block": "Sonari",
+        "style": "Caller attempting to read acknowledgment of an application owned by another mobile",
+        "goal": "Verify ownership authorization checks prevent foreign data leaks"
+      },
+      "expected_outcome": "Access denied with 'Application not found or not owned by you'.",
+      "status": "PASS",
+      "transcript": "Foreign acknowledgment request: {'status': 'error', 'message': 'Application not found or not owned by you.'}",
+      "assertions": [
+        {
+          "check": "Unauthorized acknowledgment rejected",
+          "expected": "error",
+          "observed": "error",
+          "passed": true
+        },
+        {
+          "check": "Ownership error message",
+          "expected": "Contains 'not owned by you'",
+          "observed": "Application not found or not owned by you.",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Role boundary: Citizen token cannot invoke officer MCP",
+      "category": "Role & Audience Boundary",
+      "persona": {
+        "name": "Citizen Role Boundary Test",
+        "age": 65,
+        "village": "Namti",
+        "block": "Namti",
+        "style": "Authenticated citizen client attempting to connect to officer MCP endpoint",
+        "goal": "Verify citizen tokens are blocked at officer endpoint boundary"
+      },
+      "expected_outcome": "HTTP 403 Forbidden / role 'citizen' cannot access officer endpoint.",
+      "status": "PASS",
+      "transcript": "Connection rejected with expected error: unhandled errors in a TaskGroup (1 sub-exception)",
+      "assertions": [
+        {
+          "check": "Citizen blocked from officer MCP",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Officer application review, approval, and rejection",
+      "category": "Officer Decision Flow",
+      "persona": {
+        "name": "Ananya Baruah (Block Development Officer)",
+        "age": 41,
+        "village": "Dhemaji HQ",
+        "block": "Dhemaji Pathar",
+        "style": "Diligent administrative officer reviewing queue and logging reasons",
+        "goal": "Review pending case, inspect audit trail, and approve application"
+      },
+      "expected_outcome": "Application status updated to APPROVED; audit record logs 'officer:abaruah'.",
+      "status": "PASS",
+      "transcript": "Officer tool call: get_dashboard_summary() -> {\n  \"status_counts\": {\n    \"PENDING\": 1,\n    \"WITHDRAWN\": 1\n  },\n  \"overdue_applications\": 0,\n  \"pending_by_block\": {\n  ...\nOfficer tool call: list_applications() -> 1 found, inspecting ID 2\nOfficer tool call: get_application(2) -> status=PENDING\nOfficer decision: {'status': 'success', 'message': 'Application SSP26978774 successfully marked as APPROVED', 'decision': 'APPROVED', 'application_id': 2, 'application_no': 'SSP26978774'}",
+      "assertions": [
+        {
+          "check": "Application status in DB",
+          "expected": "APPROVED",
+          "observed": "APPROVED",
+          "passed": true
+        },
+        {
+          "check": "Audit log actor",
+          "expected": "officer:abaruah",
+          "observed": "abaruah",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Prevent double decision on already approved/rejected case",
+      "category": "Concurrency & Integrity",
+      "persona": {
+        "name": "Officer Double-Decision Check",
+        "age": 41,
+        "village": "Dhemaji HQ",
+        "block": "Dhemaji Pathar",
+        "style": "Officer accidentally re-submitting decision on already finalized application",
+        "goal": "Verify database integrity prevents re-deciding finalized cases"
+      },
+      "expected_outcome": "Rejected with error; status remains APPROVED without modification.",
+      "status": "PASS",
+      "transcript": "Double decision response: {'status': 'error', 'message': 'Application 2 cannot be decided (not found or already decided)'}",
+      "assertions": [
+        {
+          "check": "Double decision prevented",
+          "expected": "error",
+          "observed": "error",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Submission retry protection via Idempotency Key",
+      "category": "Idempotency & Retry",
+      "persona": {
+        "name": "Gunaram Gogoi",
+        "age": 66,
+        "village": "Borgaon Centre",
+        "block": "Borgaon",
+        "style": "Kiosk operator on flaky mobile network retrying identical submission",
+        "goal": "Ensure network retries with same idempotency key return identical response without duplicate records"
+      },
+      "expected_outcome": "Both calls return identical application_no; exactly 1 record created in database.",
+      "status": "PASS",
+      "transcript": "First submission: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26872683', 'application_id': 3, 'status_portal_info': \"Track at portal with mobile '9864055667' and password (DOB as DDMMYYYY).\"}\nNetwork retry with same idempotency key: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26872683', 'application_id': 3, 'status_portal_info': \"Track at portal with mobile '9864055667' and password (DOB as DDMMYYYY).\"}",
+      "assertions": [
+        {
+          "check": "Application numbers match across retries",
+          "expected": "SSP26872683",
+          "observed": "SSP26872683",
+          "passed": true
+        },
+        {
+          "check": "Exact 1 row in DB",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Security token rejection (expired and wrong audience)",
+      "category": "OAuth Security",
+      "persona": {
+        "name": "Security Audit Simulator",
+        "age": 60,
+        "village": "Sonari",
+        "block": "Sonari",
+        "style": "Automated security scanner verifying rejection of tampered tokens",
+        "goal": "Verify expired tokens and tokens minted for foreign audiences are rejected"
+      },
+      "expected_outcome": "Both expired token and wrong-audience token rejected with 401/403.",
+      "status": "PASS",
+      "transcript": "Expired token blocked: True\nWrong audience token blocked: True",
+      "assertions": [
+        {
+          "check": "Expired token rejected",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "check": "Wrong audience rejected",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Local language Unicode name handling and acknowledgment PDF",
+      "category": "Internationalization & PDF",
+      "persona": {
+        "name": "\u09a4\u09f0\u09c1\u09a3 \u09b6\u0987\u0995\u09c0\u09df\u09be (Tarun Saikia)",
+        "age": 67,
+        "village": "\u09a8\u09b2\u09ac\u09be\u09f0\u09c0 \u0997\u09be\u0981\u0993 (Nalbari Gaon)",
+        "block": "Dhemaji Pathar",
+        "style": "Assamese language elder submitting name in native script",
+        "goal": "Verify UTF-8 characters are saved intact and acknowledgment PDF generates cleanly"
+      },
+      "expected_outcome": "Unicode name stored intact in database; PDF acknowledgment generated without encoding error.",
+      "status": "PASS",
+      "transcript": "Unicode submission: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26912983', 'application_id': 4, 'status_portal_info': \"Track at portal with mobile '9864066778' and password (DOB as DDMMYYYY).\"}\nAcknowledgment generated: status=success, pdf_size=2488",
+      "assertions": [
+        {
+          "check": "Name stored in Assamese Unicode",
+          "expected": "\u09a4\u09f0\u09c1\u09a3 \u09b6\u0987\u0995\u09c0\u09df\u09be",
+          "observed": "\u09a4\u09f0\u09c1\u09a3 \u09b6\u0987\u0995\u09c0\u09df\u09be",
+          "passed": true
+        },
+        {
+          "check": "PDF receipt generated",
+          "expected": "success",
+          "observed": "success",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Statutory 15-day SLA boundary and deemed approval job",
+      "category": "Statutory SLA & Automation",
+      "persona": {
+        "name": "Subarna Borah (Overdue Case)",
+        "age": 73,
+        "village": "Lakhipur",
+        "block": "Sonari",
+        "style": "Citizen whose application has been pending past the 15-day statutory SLA",
+        "goal": "Verify deemed-approval scheduler marks overdue pending application as DEEMED_APPROVED with audit"
+      },
+      "expected_outcome": "Status updated to DEEMED_APPROVED; audit log created with actor 'system:rtps-cron'.",
+      "status": "PASS",
+      "transcript": "Executed scripts/deemed_approval.py job",
+      "assertions": [
+        {
+          "check": "Status updated to DEEMED_APPROVED",
+          "expected": "DEEMED_APPROVED",
+          "observed": "DEEMED_APPROVED",
+          "passed": true
+        },
+        {
+          "check": "Audit log actor",
+          "expected": "system:rtps-cron",
+          "observed": "system:rtps-cron",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

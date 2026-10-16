@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends cron \
+RUN apt-get update && apt-get install -y --no-install-recommends cron curl \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -13,4 +13,5 @@ RUN mkdir -p /var/sewasetu/uploads /var/log/sewasetu \
     && crontab /app/deploy/crontab
 
 EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "4", "--timeout", "30", "app:app"]
+# Run migrations on startup before binding ASGI application
+CMD ["sh", "-c", "python /app/migrate.py && uvicorn asgi:application --host 0.0.0.0 --port 8000 --workers 4"]

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+eval_isolated.db
+ffmpeg*
+query
+.vscode/
+.idea/

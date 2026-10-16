@@ -1,46 +1,76 @@
 services:
   db:
     image: postgres:15
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: sewasetu
-      POSTGRES_USER: sewasetu
-      POSTGRES_PASSWORD: sewasetu123
+      POSTGRES_DB: ${DB_NAME:-sewasetu}
+      POSTGRES_USER: ${DB_USER:-sewasetu}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sewasetu123}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./app/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
       - ./seed/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sewasetu} -d ${DB_NAME:-sewasetu}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Security: Database is NOT exposed on host/public network
+    expose:
+      - "5432"
 
   app:
     build: ./app
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-before-deploying}
-      # the address at which people reach this portal; stamped into sign-in tokens and
-      # discovery documents, so it must be the public one when deployed
+      SECRET_KEY: ${SECRET_KEY:-change-secret-key-in-production}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      CITIZEN_MCP_RESOURCE: ${CITIZEN_MCP_RESOURCE:-}
+      OFFICER_MCP_RESOURCE: ${OFFICER_MCP_RESOURCE:-}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-sewasetu}
+      DB_USER: ${DB_USER:-sewasetu}
+      DB_PASSWORD: ${DB_PASSWORD:-sewasetu123}
+      SMS_GATEWAY_URL: http://smsgw:8025
     depends_on:
-      - db
-      - smsgw
+      db:
+        condition: service_healthy
+      smsgw:
+        condition: service_started
     volumes:
       - uploads:/var/sewasetu/uploads
       - applogs:/var/log/sewasetu
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   scheduler:
     build: ./app
-    # Run the deemed-approval job once at startup (so a freshly restored
-    # database is brought up to date), then hand over to cron for the nightly run.
+    restart: unless-stopped
     command: ["sh", "-c", "until python /app/scripts/deemed_approval.py; do sleep 5; done; exec cron -f"]
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-sewasetu}
+      DB_USER: ${DB_USER:-sewasetu}
+      DB_PASSWORD: ${DB_PASSWORD:-sewasetu123}
+      SMS_GATEWAY_URL: http://smsgw:8025
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - applogs:/var/log/sewasetu
 
   smsgw:
     build: ./smsgw
-    # internal only — reached by the app over the docker network and exposed to
-    # users via the app at /__gateway/ (so no second host port is needed)
+    restart: unless-stopped
     expose:
       - "8025"
 

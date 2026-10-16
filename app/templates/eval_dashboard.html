@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.metric-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+.card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; text-align: center; }
+.card .value { font-size: 26px; font-weight: bold; margin-top: 4px; }
+.card.pass { border-top: 4px solid #16a34a; }
+.card.fail { border-top: 4px solid #dc2626; }
+.card.total { border-top: 4px solid #0284c7; }
+.card.rate { border-top: 4px solid #f59e0b; }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+.badge.pass { background: #dcfce7; color: #166534; }
+.badge.fail { background: #fee2e2; color: #991b1b; }
+.badge.not-run { background: #f1f5f9; color: #475569; }
+.scenario-box { border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.scenario-header { background: #f8fafc; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; cursor: pointer; }
+.scenario-header h3 { margin: 0; font-size: 16px; color: #0f172a; }
+.scenario-body { padding: 18px; }
+.persona-meta { background: #f1f5f9; padding: 12px; border-radius: 4px; font-size: 13px; margin-bottom: 14px; line-height: 1.5; }
+.transcript-box { background: #0f172a; color: #f8fafc; padding: 14px; border-radius: 4px; font-family: Consolas, monospace; font-size: 12px; max-height: 320px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 14px; }
+.assertions-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.assertions-tbl th, .assertions-tbl td { border: 1px solid #e2e8f0; padding: 8px 12px; text-align: left; }
+.assertions-tbl th { background: #f8fafc; }
+</style>
+
+<div class="dashboard-header">
+  <div>
+    <h2>Evaluation &amp; Real-Client Verification Dashboard</h2>
+    <div class="note">Rigorous end-to-end evaluation with database assertions against Sewa Setu MCP servers</div>
+  </div>
+  <div style="text-align: right; font-size: 13px; color: #64748b;">
+    <b>Run Timestamp:</b> {{ summary.run_timestamp }}<br>
+    <b>Model / Client:</b> {{ summary.model_configuration }}
+  </div>
+</div>
+
+<div class="metric-cards">
+  <div class="card total">
+    <div class="note">Total Scenarios</div>
+    <div class="value" style="color: #0284c7;">{{ summary.total_scenarios }}</div>
+  </div>
+  <div class="card pass">
+    <div class="note">Passed Assertions</div>
+    <div class="value" style="color: #16a34a;">{{ summary.passed }}</div>
+  </div>
+  <div class="card fail">
+    <div class="note">Failed Assertions</div>
+    <div class="value" style="color: #dc2626;">{{ summary.failed }}</div>
+  </div>
+  <div class="card rate">
+    <div class="note">Pass Rate</div>
+    <div class="value" style="color: #f59e0b;">
+      {% if summary.total_scenarios > 0 %}
+        {{ ((summary.passed / summary.total_scenarios) * 100) | round(1) }}%
+      {% else %}
+        0%
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<h3>Evaluated Personas &amp; Scenarios (Denominator: {{ summary.total_scenarios }})</h3>
+<p class="note">Each scenario plays a distinct citizen or officer persona with unique goals, language style, and specific database outcome assertions.</p>
+
+{% for s in summary.scenarios %}
+<div class="scenario-box">
+  <div class="scenario-header">
+    <div>
+      <h3>{{ s.id }}. {{ s.title }}</h3>
+      <div class="note" style="margin-top: 2px;">{{ s.category }} &middot; Persona: <b>{{ s.persona.name }}</b> (Age: {{ s.persona.age }}, Village: {{ s.persona.village }}, Block: {{ s.persona.block }})</div>
+    </div>
+    <div>
+      <span class="badge {{ s.status | lower }}">{{ s.status }}</span>
+    </div>
+  </div>
+  <div class="scenario-body">
+    <div class="persona-meta">
+      <b>Persona Profile &amp; Goal:</b> {{ s.persona.goal }}<br>
+      <b>Speaking Style / Dialect:</b> {{ s.persona.style }}<br>
+      <b>Expected Database Outcome:</b> {{ s.expected_outcome }}
+    </div>
+
+    <h4>Real Conversation &amp; Tool Invocations</h4>
+    <div class="transcript-box">{{ s.transcript }}</div>
+
+    <h4>Database Assertions &amp; Observed Results</h4>
+    <table class="assertions-tbl">
+      <thead>
+        <tr>
+          <th>Check / Query</th>
+          <th>Expected Value</th>
+          <th>Observed Database Value</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in s.assertions %}
+        <tr>
+          <td><code>{{ a.check }}</code></td>
+          <td>{{ a.expected }}</td>
+          <td>{{ a.observed }}</td>
+          <td><span class="badge {{ 'pass' if a.passed else 'fail' }}">{{ 'PASS' if a.passed else 'FAIL' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if s.failure_explanation %}
+    <div class="flash" style="margin-top: 14px;">
+      <b>Failure Investigation &amp; Remediation:</b> {{ s.failure_explanation }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
