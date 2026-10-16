@@ -18,9 +18,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(BASE_DIR, "app")
 sys.path.insert(0, APP_DIR)
 
-import db
-import services
-import oauth
+from app import db
+from app import services
+from app import oauth
+from app import asgi
+from app.scripts import deemed_approval
 from mcp.client.streamable_http import streamablehttp_client
 from mcp.client.session import ClientSession
 import uvicorn
@@ -77,8 +79,7 @@ async def run_all_evaluations():
 
     init_eval_db()
 
-    # Import asgi application
-    import asgi
+    # ASGI application server configuration
     server_config = uvicorn.Config(asgi.application, host="127.0.0.1", port=8088, log_level="warning")
     server = uvicorn.Server(server_config)
     server_task = asyncio.create_task(server.serve())
@@ -868,8 +869,7 @@ async def run_all_evaluations():
         conn.close()
 
         # Run deemed approval job
-        import scripts.deemed_approval
-        scripts.deemed_approval.main()
+        deemed_approval.main()
         transcript_14.append("Executed scripts/deemed_approval.py job")
 
         # Verify DB status
