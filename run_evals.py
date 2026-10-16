@@ -13,25 +13,24 @@ import asyncio
 from datetime import datetime, date, timedelta
 import sqlite3
 
-# Ensure app path in sys.path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(BASE_DIR, "app")
 sys.path.insert(0, APP_DIR)
-
-from app import db
-from app import services
-from app import oauth
-from app import asgi
-from app.scripts import deemed_approval
-from mcp.client.streamable_http import streamablehttp_client
-from mcp.client.session import ClientSession
-import uvicorn
 
 EVAL_DB_PATH = os.path.join(BASE_DIR, "eval_isolated.db")
 os.environ["SQLITE_DB_PATH"] = EVAL_DB_PATH
 os.environ["PUBLIC_BASE_URL"] = "http://127.0.0.1:8088"
 os.environ["CITIZEN_MCP_RESOURCE"] = "http://127.0.0.1:8088/citizen/mcp"
 os.environ["OFFICER_MCP_RESOURCE"] = "http://127.0.0.1:8088/officer/mcp"
+
+import db
+import services
+import oauth
+import asgi
+import scripts.deemed_approval as deemed_approval
+from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.session import ClientSession
+import uvicorn
 
 
 def init_eval_db():
