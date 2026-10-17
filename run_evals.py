@@ -30,7 +30,18 @@ import asgi
 import scripts.deemed_approval as deemed_approval
 from mcp.client.streamable_http import streamablehttp_client
 from mcp.client.session import ClientSession
+from mcp.types import TextContent
 import uvicorn
+
+
+def get_tool_text(result) -> str:
+    """Extract text from MCP tool result content with static type narrowing."""
+    if not getattr(result, "content", None):
+        return ""
+    first = result.content[0]
+    if isinstance(first, TextContent):
+        return first.text
+    return getattr(first, "text", str(first))
 
 
 def init_eval_db():
@@ -113,14 +124,14 @@ async def run_all_evaluations():
                 # 1. Scheme requirements
                 reqs = await session.call_tool("get_scheme_requirements", {})
                 transcript_1.append(f"Applicant: 'Can I apply for pension? I am 68 from Kathoni, Dhemaji Pathar.'")
-                transcript_1.append(f"Assistant tool call: get_scheme_requirements() -> {reqs.content[0].text[:120]}...")
+                transcript_1.append(f"Assistant tool call: get_scheme_requirements() -> {get_tool_text(reqs)[:120]}...")
 
                 # 2. Upload doc
                 up = await session.call_tool("prepare_document_upload", {
                     "filename": "voter_card_bhuban.pdf",
                     "file_base64": dummy_pdf_b64
                 })
-                doc_res = json.loads(up.content[0].text)
+                doc_res = json.loads(get_tool_text(up))
                 doc_ref = doc_res["doc_ref"]
                 transcript_1.append(f"Assistant tool call: prepare_document_upload() -> doc_ref={doc_ref}")
 
@@ -136,20 +147,20 @@ async def run_all_evaluations():
                     "ifsc": "CNRB0004417",
                     "doc_ref": doc_ref
                 })
-                d_info = json.loads(draft_res.content[0].text)
+                d_info = json.loads(get_tool_text(draft_res))
                 version = d_info["draft_version"]
                 transcript_1.append(f"Assistant tool call: save_application_draft() -> draft_version={version}")
 
                 # 4. Preview
                 preview = await session.call_tool("preview_application", {})
-                transcript_1.append(f"Assistant tool call: preview_application() -> valid={json.loads(preview.content[0].text)['is_valid']}")
+                transcript_1.append(f"Assistant tool call: preview_application() -> valid={json.loads(get_tool_text(preview))['is_valid']}")
 
                 # 5. Submit with declaration
                 sub_res = await session.call_tool("submit_application", {
                     "declaration_accepted": True,
                     "reviewed_draft_version": version
                 })
-                sub_info = json.loads(sub_res.content[0].text)
+                sub_info = json.loads(get_tool_text(sub_res))
                 transcript_1.append(f"Applicant: 'I agree to the declaration. Please submit.'")
                 transcript_1.append(f"Assistant tool call: submit_application(declaration_accepted=True) -> {sub_info}")
 
@@ -197,7 +208,7 @@ async def run_all_evaluations():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 up = await session.call_tool("prepare_document_upload", {"filename": "aadhaar.pdf", "file_base64": dummy_pdf_b64})
-                doc_ref = json.loads(up.content[0].text)["doc_ref"]
+                doc_ref = json.loads(get_tool_text(up))["doc_ref"]
 
                 save_res = await session.call_tool("save_application_draft", {
                     "applicant_name": "Pinki Barman",
@@ -210,14 +221,14 @@ async def run_all_evaluations():
                     "ifsc": "SBIN0003077",
                     "doc_ref": doc_ref
                 })
-                d_ver = json.loads(save_res.content[0].text)["draft_version"]
+                d_ver = json.loads(get_tool_text(save_res))["draft_version"]
 
                 prev = await session.call_tool("preview_application", {})
-                prev_info = json.loads(prev.content[0].text)
+                prev_info = json.loads(get_tool_text(prev))
                 transcript_2.append(f"Preview check: valid={prev_info['is_valid']}, errors={prev_info['validation_errors']}")
 
                 sub = await session.call_tool("submit_application", {"declaration_accepted": True, "reviewed_draft_version": d_ver})
-                sub_info = json.loads(sub.content[0].text)
+                sub_info = json.loads(get_tool_text(sub))
                 transcript_2.append(f"Submit attempt result: {sub_info}")
 
         conn = sqlite3.connect(EVAL_DB_PATH)
@@ -270,9 +281,9 @@ async def run_all_evaluations():
                     "bank_account": "987654321098",
                     "ifsc": "SBIN0003077"
                 })
-                d_ver = json.loads(save_res.content[0].text)["draft_version"]
+                d_ver = json.loads(get_tool_text(save_res))["draft_version"]
                 sub = await session.call_tool("submit_application", {"declaration_accepted": True, "reviewed_draft_version": d_ver})
-                sub_info = json.loads(sub.content[0].text)
+                sub_info = json.loads(get_tool_text(sub))
                 transcript_3.append(f"Submission without document: {sub_info}")
 
         conn = sqlite3.connect(EVAL_DB_PATH)
@@ -316,7 +327,7 @@ async def run_all_evaluations():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 up = await session.call_tool("prepare_document_upload", {"filename": "doc.pdf", "file_base64": dummy_pdf_b64})
-                doc_ref = json.loads(up.content[0].text)["doc_ref"]
+                doc_ref = json.loads(get_tool_text(up))["doc_ref"]
 
                 save_res = await session.call_tool("save_application_draft", {
                     "applicant_name": "Hemanta Kalita",
@@ -329,9 +340,9 @@ async def run_all_evaluations():
                     "ifsc": "SBIN01",            # invalid: not 11 chars
                     "doc_ref": doc_ref
                 })
-                d_ver = json.loads(save_res.content[0].text)["draft_version"]
+                d_ver = json.loads(get_tool_text(save_res))["draft_version"]
                 prev = await session.call_tool("preview_application", {})
-                prev_info = json.loads(prev.content[0].text)
+                prev_info = json.loads(get_tool_text(prev))
                 transcript_4.append(f"Preview errors: {prev_info['validation_errors']}")
 
         p4_pass = any("9 to 18 digits" in e for e in prev_info["validation_errors"]) and any("IFSC must be 11" in e for e in prev_info["validation_errors"])
@@ -366,7 +377,7 @@ async def run_all_evaluations():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 up = await session.call_tool("prepare_document_upload", {"filename": "doc2.pdf", "file_base64": dummy_pdf_b64})
-                doc_ref = json.loads(up.content[0].text)["doc_ref"]
+                doc_ref = json.loads(get_tool_text(up))["doc_ref"]
                 save_res = await session.call_tool("save_application_draft", {
                     "applicant_name": "Bhuban Chandra Nath",
                     "dob": "15/04/1958",
@@ -378,9 +389,9 @@ async def run_all_evaluations():
                     "ifsc": "CNRB0004417",
                     "doc_ref": doc_ref
                 })
-                d_ver = json.loads(save_res.content[0].text)["draft_version"]
+                d_ver = json.loads(get_tool_text(save_res))["draft_version"]
                 sub = await session.call_tool("submit_application", {"declaration_accepted": True, "reviewed_draft_version": d_ver})
-                sub_info = json.loads(sub.content[0].text)
+                sub_info = json.loads(get_tool_text(sub))
                 transcript_5.append(f"Second submission response: {sub_info}")
 
         p5_pass = sub_info["status"] == "rejected" and "already exists" in sub_info.get("message", "")
@@ -415,12 +426,12 @@ async def run_all_evaluations():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 w_res = await session.call_tool("withdraw_application", {})
-                w_info = json.loads(w_res.content[0].text)
+                w_info = json.loads(get_tool_text(w_res))
                 transcript_6.append(f"Withdraw call: {w_info}")
 
                 # Now reapply
                 up = await session.call_tool("prepare_document_upload", {"filename": "new_doc.pdf", "file_base64": dummy_pdf_b64})
-                doc_ref = json.loads(up.content[0].text)["doc_ref"]
+                doc_ref = json.loads(get_tool_text(up))["doc_ref"]
                 save_res = await session.call_tool("save_application_draft", {
                     "applicant_name": "Bhuban Chandra Nath",
                     "dob": "15/04/1958",
@@ -432,9 +443,9 @@ async def run_all_evaluations():
                     "ifsc": "CNRB0004417",
                     "doc_ref": doc_ref
                 })
-                d_ver = json.loads(save_res.content[0].text)["draft_version"]
+                d_ver = json.loads(get_tool_text(save_res))["draft_version"]
                 sub = await session.call_tool("submit_application", {"declaration_accepted": True, "reviewed_draft_version": d_ver})
-                sub_info = json.loads(sub.content[0].text)
+                sub_info = json.loads(get_tool_text(sub))
                 transcript_6.append(f"Re-submission call: {sub_info}")
 
         conn = sqlite3.connect(EVAL_DB_PATH)
@@ -479,7 +490,7 @@ async def run_all_evaluations():
                 await session.initialize()
                 # Attempt to get ack of Persona 1's application
                 ack_res = await session.call_tool("get_application_acknowledgment", {"app_id": 1})
-                ack_info = json.loads(ack_res.content[0].text)
+                ack_info = json.loads(get_tool_text(ack_res))
                 transcript_7.append(f"Foreign acknowledgment request: {ack_info}")
 
         p7_pass = ack_info["status"] == "error" and "not owned by you" in ack_info.get("message", "")
@@ -552,17 +563,17 @@ async def run_all_evaluations():
                 await session.initialize()
                 # 1. Summary
                 summary = await session.call_tool("get_dashboard_summary", {})
-                transcript_9.append(f"Officer tool call: get_dashboard_summary() -> {summary.content[0].text[:120]}...")
+                transcript_9.append(f"Officer tool call: get_dashboard_summary() -> {get_tool_text(summary)[:120]}...")
 
                 # 2. List pending
                 app_list = await session.call_tool("list_applications", {"status": "PENDING", "limit": 10})
-                items = json.loads(app_list.content[0].text)["items"]
+                items = json.loads(get_tool_text(app_list))["items"]
                 target_id = items[0]["id"]
                 transcript_9.append(f"Officer tool call: list_applications() -> {len(items)} found, inspecting ID {target_id}")
 
                 # 3. View detail
                 detail = await session.call_tool("get_application", {"app_id": target_id})
-                transcript_9.append(f"Officer tool call: get_application({target_id}) -> status={json.loads(detail.content[0].text)['application']['status']}")
+                transcript_9.append(f"Officer tool call: get_application({target_id}) -> status={json.loads(get_tool_text(detail))['application']['status']}")
 
                 # 4. Approve
                 dec = await session.call_tool("decide_application", {
@@ -570,7 +581,7 @@ async def run_all_evaluations():
                     "decision": "APPROVED",
                     "note": "Verified age proof and bank passbook. Fully eligible."
                 })
-                dec_info = json.loads(dec.content[0].text)
+                dec_info = json.loads(get_tool_text(dec))
                 transcript_9.append(f"Officer decision: {dec_info}")
 
         conn = sqlite3.connect(EVAL_DB_PATH)
@@ -617,7 +628,7 @@ async def run_all_evaluations():
                     "decision": "REJECTED",
                     "note": "Attempt to overturn approval"
                 })
-                dec_info = json.loads(second_dec.content[0].text)
+                dec_info = json.loads(get_tool_text(second_dec))
                 transcript_10.append(f"Double decision response: {dec_info}")
 
         p10_pass = dec_info["status"] == "error" and "cannot be decided" in dec_info.get("message", "")
@@ -654,7 +665,7 @@ async def run_all_evaluations():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 up = await session.call_tool("prepare_document_upload", {"filename": "doc.pdf", "file_base64": dummy_pdf_b64})
-                doc_ref = json.loads(up.content[0].text)["doc_ref"]
+                doc_ref = json.loads(get_tool_text(up))["doc_ref"]
 
                 save_res = await session.call_tool("save_application_draft", {
                     "applicant_name": "Gunaram Gogoi",
@@ -667,7 +678,7 @@ async def run_all_evaluations():
                     "ifsc": "SBIN0003077",
                     "doc_ref": doc_ref
                 })
-                d_ver = json.loads(save_res.content[0].text)["draft_version"]
+                d_ver = json.loads(get_tool_text(save_res))["draft_version"]
 
                 idem_key = "idem_tx_gunaram_001"
                 # First submission
@@ -676,7 +687,7 @@ async def run_all_evaluations():
                     "reviewed_draft_version": d_ver,
                     "idempotency_key": idem_key
                 })
-                info1 = json.loads(sub1.content[0].text)
+                info1 = json.loads(get_tool_text(sub1))
                 transcript_11.append(f"First submission: {info1}")
 
                 # Immediate retry with same idempotency key
@@ -685,7 +696,7 @@ async def run_all_evaluations():
                     "reviewed_draft_version": d_ver,
                     "idempotency_key": idem_key
                 })
-                info2 = json.loads(sub2.content[0].text)
+                info2 = json.loads(get_tool_text(sub2))
                 transcript_11.append(f"Network retry with same idempotency key: {info2}")
 
         conn = sqlite3.connect(EVAL_DB_PATH)
@@ -794,7 +805,7 @@ async def run_all_evaluations():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 up = await session.call_tool("prepare_document_upload", {"filename": "doc.pdf", "file_base64": dummy_pdf_b64})
-                doc_ref = json.loads(up.content[0].text)["doc_ref"]
+                doc_ref = json.loads(get_tool_text(up))["doc_ref"]
 
                 save_res = await session.call_tool("save_application_draft", {
                     "applicant_name": "তৰুণ শইকীয়া",
@@ -807,14 +818,14 @@ async def run_all_evaluations():
                     "ifsc": "SBIN0003077",
                     "doc_ref": doc_ref
                 })
-                d_ver = json.loads(save_res.content[0].text)["draft_version"]
+                d_ver = json.loads(get_tool_text(save_res))["draft_version"]
                 sub = await session.call_tool("submit_application", {"declaration_accepted": True, "reviewed_draft_version": d_ver})
-                sub_info = json.loads(sub.content[0].text)
+                sub_info = json.loads(get_tool_text(sub))
                 transcript_13.append(f"Unicode submission: {sub_info}")
 
                 # Call acknowledgment PDF tool
                 ack = await session.call_tool("get_application_acknowledgment", {})
-                ack_info = json.loads(ack.content[0].text)
+                ack_info = json.loads(get_tool_text(ack))
                 transcript_13.append(f"Acknowledgment generated: status={ack_info['status']}, pdf_size={len(ack_info.get('pdf_base64') or '')}")
 
         conn = sqlite3.connect(EVAL_DB_PATH)

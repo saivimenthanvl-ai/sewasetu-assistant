@@ -1,0 +1,11 @@
+{
+  "include": [
+    "run_evals.py",
+    "app"
+  ],
+  "extraPaths": [
+    "app",
+    "sewasetu-ai-handout/app"
+  ],
+  "reportMissingImports": "warning"
+}
