@@ -55,7 +55,9 @@ def generate_csrf_token():
         session["_csrf_token"] = secrets.token_hex(16)
     return session["_csrf_token"]
 
-app.jinja_env.globals["csrf_token"] = generate_csrf_token
+@app.context_processor
+def inject_csrf_token():
+    return dict(csrf_token=generate_csrf_token)
 
 
 @app.before_request
@@ -117,7 +119,7 @@ def logout():
 @app.route("/__gateway/<path:subpath>")
 def gateway_proxy(subpath):
     try:
-        r = requests.get(SMS_GATEWAY_URL + "/" + subpath, params=request.args, timeout=5)
+        r = requests.get(SMS_GATEWAY_URL + "/" + subpath, params=dict(request.args), timeout=5)
         return (r.content, r.status_code, {"Content-Type": r.headers.get("Content-Type", "text/html")})
     except Exception as e:
         return ("SMS gateway unreachable: %s" % e, 502)
@@ -560,9 +562,9 @@ def _admin_decide(app_id, new_status, note):
     conn = db.get_db()
     cur = conn.cursor()
     success, msg, res = services.officer_decide_application(cur, app_id, new_status, f"admin:{actor}", note)
-    if success:
+    if success and res:
         conn.commit()
-        flash(f"Application {res['application_no']} {new_status.lower()}.")
+        flash(f"Application {res.get('application_no', app_id)} {new_status.lower()}.")
     else:
         conn.rollback()
         flash(msg)

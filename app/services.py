@@ -102,7 +102,7 @@ def validate_application_data(data, doc_path=None):
     Returns (errors, cleaned_dict).
     """
     errors = []
-    cleaned = {
+    cleaned: dict[str, Any] = {
         "applicant_name": sanitize(data.get("applicant_name")),
         "village": sanitize(data.get("village")),
         "block": sanitize(data.get("block"), 50),
@@ -189,14 +189,15 @@ def get_citizen_draft(cur, mobile):
 
 def save_citizen_draft(cur, mobile, draft_updates, doc_ref=None):
     current = get_citizen_draft(cur, mobile)
-    data = current["draft_data"]
+    data: dict[str, Any] = dict(current.get("draft_data") or {})
     data.update(draft_updates)
     if doc_ref is not None:
         current_doc = doc_ref
     else:
-        current_doc = current["doc_ref"]
+        current_doc = current.get("doc_ref")
 
-    new_version = current["version"] + 1
+    current_ver = current.get("version")
+    new_version = int(current_ver or 1) + 1
     p = "%s" if cur.__class__.__module__ != 'sqlite3' else "?"
     serialized_data = json.dumps(data) if cur.__class__.__module__ == 'sqlite3' else json.dumps(data)
     
@@ -306,7 +307,8 @@ def submit_citizen_application(cur, mobile, declaration_accepted, draft_version=
         new_id = cur.fetchone()[0]
 
     # Create portal user account if not exists
-    portal_pass = cleaned["dob"].strftime("%d%m%Y")
+    dob_val = cleaned.get("dob")
+    portal_pass = dob_val.strftime("%d%m%Y") if isinstance(dob_val, (date, datetime)) else "01011960"
     cur.execute(f"SELECT count(*) FROM portal_users WHERE mobile = {p}", (mobile,))
     if cur.fetchone()[0] == 0:
         cur.execute(f"INSERT INTO portal_users (mobile, password_hash) VALUES ({p},{p})",

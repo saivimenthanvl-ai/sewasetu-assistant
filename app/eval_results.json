@@ -1,5 +1,5 @@
 {
-  "run_timestamp": "2026-10-17 10:06:34 IST",
+  "run_timestamp": "2026-10-17 12:18:08 IST",
   "model_configuration": "Claude Code / FastMCP Streamable HTTP Client Runner",
   "total_scenarios": 14,
   "passed": 14,
@@ -20,12 +20,12 @@
       },
       "expected_outcome": "Application record created with status PENDING and audit entry logged.",
       "status": "PASS",
-      "transcript": "Applicant: 'Can I apply for pension? I am 68 from Kathoni, Dhemaji Pathar.'\nAssistant tool call: get_scheme_requirements() -> {\n  \"scheme_name\": \"Old Age Pension Scheme (Indira Gandhi / State Social Security)\",\n  \"min_age\": 60,\n  \"eligible_age_de...\nAssistant tool call: prepare_document_upload() -> doc_ref=doc_APP8h7zfq2ZPL-MrrUYj2w\nAssistant tool call: save_application_draft() -> draft_version=2\nAssistant tool call: preview_application() -> valid=True\nApplicant: 'I agree to the declaration. Please submit.'\nAssistant tool call: submit_application(declaration_accepted=True) -> {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26933517', 'application_id': 1, 'status_portal_info': \"Track at portal with mobile '9864011223' and password (DOB as DDMMYYYY).\"}",
+      "transcript": "Applicant: 'Can I apply for pension? I am 68 from Kathoni, Dhemaji Pathar.'\nAssistant tool call: get_scheme_requirements() -> {\n  \"scheme_name\": \"Old Age Pension Scheme (Indira Gandhi / State Social Security)\",\n  \"min_age\": 60,\n  \"eligible_age_de...\nAssistant tool call: prepare_document_upload() -> doc_ref=doc_vUyCgb-J3jq7HpphlOafyg\nAssistant tool call: save_application_draft() -> draft_version=2\nAssistant tool call: preview_application() -> valid=True\nApplicant: 'I agree to the declaration. Please submit.'\nAssistant tool call: submit_application(declaration_accepted=True) -> {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26380359', 'application_id': 1, 'status_portal_info': \"Track at portal with mobile '9864011223' and password (DOB as DDMMYYYY).\"}",
       "assertions": [
         {
           "check": "Application created for mobile 9864011223",
           "expected": "Exists with status PENDING",
-          "observed": "SSP26933517, status=PENDING",
+          "observed": "SSP26380359, status=PENDING",
           "passed": true
         },
         {
@@ -140,7 +140,7 @@
       },
       "expected_outcome": "Rejected with message that an active application already exists.",
       "status": "PASS",
-      "transcript": "Second submission response: {'status': 'rejected', 'message': 'An active application (SSP26933517, PENDING) already exists for mobile 9864011223. A pending application may be withdrawn before applying afresh.', 'application_no': None}",
+      "transcript": "Second submission response: {'status': 'rejected', 'message': 'An active application (SSP26380359, PENDING) already exists for mobile 9864011223. A pending application may be withdrawn before applying afresh.', 'application_no': None}",
       "assertions": [
         {
           "check": "Duplicate submission rejected",
@@ -151,7 +151,7 @@
         {
           "check": "Active application message",
           "expected": "Contains 'already exists'",
-          "observed": "An active application (SSP26933517, PENDING) already exists for mobile 9864011223. A pending application may be withdrawn before applying afresh.",
+          "observed": "An active application (SSP26380359, PENDING) already exists for mobile 9864011223. A pending application may be withdrawn before applying afresh.",
           "passed": true
         }
       ]
@@ -170,7 +170,7 @@
       },
       "expected_outcome": "First application marked WITHDRAWN; second application submitted as PENDING.",
       "status": "PASS",
-      "transcript": "Withdraw call: {'status': 'withdrawn', 'message': 'Application SSP26933517 successfully withdrawn'}\nRe-submission call: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26387527', 'application_id': 2, 'status_portal_info': \"Track at portal with mobile '9864011223' and password (DOB as DDMMYYYY).\"}",
+      "transcript": "Withdraw call: {'status': 'withdrawn', 'message': 'Application SSP26380359 successfully withdrawn'}\nRe-submission call: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26629263', 'application_id': 2, 'status_portal_info': \"Track at portal with mobile '9864011223' and password (DOB as DDMMYYYY).\"}",
       "assertions": [
         {
           "check": "Withdrawn application in DB",
@@ -254,7 +254,7 @@
       },
       "expected_outcome": "Application status updated to APPROVED; audit record logs 'officer:abaruah'.",
       "status": "PASS",
-      "transcript": "Officer tool call: get_dashboard_summary() -> {\n  \"status_counts\": {\n    \"PENDING\": 1,\n    \"WITHDRAWN\": 1\n  },\n  \"overdue_applications\": 0,\n  \"pending_by_block\": {\n  ...\nOfficer tool call: list_applications() -> 1 found, inspecting ID 2\nOfficer tool call: get_application(2) -> status=PENDING\nOfficer decision: {'status': 'success', 'message': 'Application SSP26387527 successfully marked as APPROVED', 'decision': 'APPROVED', 'application_id': 2, 'application_no': 'SSP26387527'}",
+      "transcript": "Officer tool call: get_dashboard_summary() -> {\n  \"status_counts\": {\n    \"PENDING\": 1,\n    \"WITHDRAWN\": 1\n  },\n  \"overdue_applications\": 0,\n  \"pending_by_block\": {\n  ...\nOfficer tool call: list_applications() -> 1 found, inspecting ID 2\nOfficer tool call: get_application(2) -> status=PENDING\nOfficer decision: {'status': 'success', 'message': 'Application SSP26629263 successfully marked as APPROVED', 'decision': 'APPROVED', 'application_id': 2, 'application_no': 'SSP26629263'}",
       "assertions": [
         {
           "check": "Application status in DB",
@@ -308,12 +308,12 @@
       },
       "expected_outcome": "Both calls return identical application_no; exactly 1 record created in database.",
       "status": "PASS",
-      "transcript": "First submission: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26767752', 'application_id': 3, 'status_portal_info': \"Track at portal with mobile '9864055667' and password (DOB as DDMMYYYY).\"}\nNetwork retry with same idempotency key: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26767752', 'application_id': 3, 'status_portal_info': \"Track at portal with mobile '9864055667' and password (DOB as DDMMYYYY).\"}",
+      "transcript": "First submission: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26490193', 'application_id': 3, 'status_portal_info': \"Track at portal with mobile '9864055667' and password (DOB as DDMMYYYY).\"}\nNetwork retry with same idempotency key: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26490193', 'application_id': 3, 'status_portal_info': \"Track at portal with mobile '9864055667' and password (DOB as DDMMYYYY).\"}",
       "assertions": [
         {
           "check": "Application numbers match across retries",
-          "expected": "SSP26767752",
-          "observed": "SSP26767752",
+          "expected": "SSP26490193",
+          "observed": "SSP26490193",
           "passed": true
         },
         {
@@ -368,7 +368,7 @@
       },
       "expected_outcome": "Unicode name stored intact in database; PDF acknowledgment generated without encoding error.",
       "status": "PASS",
-      "transcript": "Unicode submission: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26164196', 'application_id': 4, 'status_portal_info': \"Track at portal with mobile '9864066778' and password (DOB as DDMMYYYY).\"}\nAcknowledgment generated: status=success, pdf_size=2492",
+      "transcript": "Unicode submission: {'status': 'submitted', 'message': 'Your pension application has been successfully submitted.', 'application_no': 'SSP26323963', 'application_id': 4, 'status_portal_info': \"Track at portal with mobile '9864066778' and password (DOB as DDMMYYYY).\"}\nAcknowledgment generated: status=success, pdf_size=24396",
       "assertions": [
         {
           "check": "Name stored in Assamese Unicode",
