@@ -10,6 +10,7 @@ flow instead (see README).</p>
 <pre style="background:#f4f4f4;padding:12px;border:1px solid #ccd;word-break:break-all;white-space:pre-wrap">{{ token }}</pre>
 {% endif %}
 <form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Label</label>
   <input type="text" name="label" placeholder="e.g. nightly reconciliation job">
   <label>Audience (the service this token is for; its canonical URL)</label>

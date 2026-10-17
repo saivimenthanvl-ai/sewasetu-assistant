@@ -26,33 +26,38 @@
 
 <div class="dashboard-header">
   <div>
-    <h2>Evaluation &amp; Real-Client Verification Dashboard</h2>
-    <div class="note">Rigorous end-to-end evaluation with database assertions against Sewa Setu MCP servers</div>
+    <h2>Evaluation &amp; Verification Dashboard</h2>
+    <div class="note">Real protocol assertions, browser regression checks, and evaluation breakdown</div>
   </div>
   <div style="text-align: right; font-size: 13px; color: #64748b;">
     <b>Run Timestamp:</b> {{ summary.run_timestamp }}<br>
-    <b>Model / Client:</b> {{ summary.model_configuration }}
+    <b>Execution Type:</b> {{ summary.execution_type }}<br>
+    <b>Model-Backed (LLM Agent) Evals:</b> <span class="badge not-run">{{ summary.model_backed_status }}</span>
   </div>
 </div>
 
-<div class="metric-cards">
+<div class="metric-cards" style="grid-template-columns: repeat(5, 1fr);">
   <div class="card total">
     <div class="note">Total Scenarios</div>
     <div class="value" style="color: #0284c7;">{{ summary.total_scenarios }}</div>
   </div>
   <div class="card pass">
+    <div class="note">Passed Scenarios</div>
+    <div class="value" style="color: #16a34a;">{{ summary.passed_scenarios }} / {{ summary.total_scenarios }}</div>
+  </div>
+  <div class="card pass">
     <div class="note">Passed Assertions</div>
-    <div class="value" style="color: #16a34a;">{{ summary.passed }}</div>
+    <div class="value" style="color: #16a34a;">{{ summary.passed_assertions }} / {{ summary.total_assertions }}</div>
   </div>
   <div class="card fail">
     <div class="note">Failed Assertions</div>
-    <div class="value" style="color: #dc2626;">{{ summary.failed }}</div>
+    <div class="value" style="color: #dc2626;">{{ summary.failed_assertions }}</div>
   </div>
   <div class="card rate">
-    <div class="note">Pass Rate</div>
+    <div class="note">Scenario Pass Rate</div>
     <div class="value" style="color: #f59e0b;">
       {% if summary.total_scenarios > 0 %}
-        {{ ((summary.passed / summary.total_scenarios) * 100) | round(1) }}%
+        {{ ((summary.passed_scenarios / summary.total_scenarios) * 100) | round(1) }}%
       {% else %}
         0%
       {% endif %}
@@ -60,8 +65,45 @@
   </div>
 </div>
 
-<h3>Evaluated Personas &amp; Scenarios (Denominator: {{ summary.total_scenarios }})</h3>
-<p class="note">Each scenario plays a distinct citizen or officer persona with unique goals, language style, and specific database outcome assertions.</p>
+{% if summary.browser_test %}
+<div class="scenario-box" style="border: 2px solid #0284c7; margin-bottom: 24px;">
+  <div class="scenario-header" style="background: #e0f2fe;">
+    <div>
+      <h3 style="color: #0369a1;">Browser Regression Verification &mdash; Citizen Application Flow</h3>
+      <div class="note" style="margin-top: 2px;">End-to-end browser form verification: Mobile Verification &rarr; OTP Delivery &rarr; Personal Details &rarr; Address &rarr; Bank &rarr; Upload &rarr; Declaration &rarr; PDF Acknowledgment</div>
+    </div>
+    <div>
+      <span class="badge {{ 'pass' if summary.browser_test.failed == 0 else 'fail' }}">
+        {{ summary.browser_test.passed }} / {{ summary.browser_test.passed + summary.browser_test.failed }} Passed
+      </span>
+    </div>
+  </div>
+  <div class="scenario-body">
+    <table class="assertions-tbl">
+      <thead>
+        <tr>
+          <th>Verification Step</th>
+          <th>Status</th>
+          <th>Observed Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in summary.browser_test.steps %}
+        <tr>
+          <td><b>{{ st.name }}</b></td>
+          <td><span class="badge {{ 'pass' if st.passed else 'fail' }}">{{ 'PASS' if st.passed else 'FAIL' }}</span></td>
+          <td>{{ st.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<h3>Direct FastMCP Protocol Scenarios (Denominator: {{ summary.total_scenarios }})</h3>
+<p class="note">Type: <b>Direct FastMCP Protocol Integration Tests</b> (exercising official <code>streamablehttp_client</code>, session lifecycle, OAuth tokens, and database assertions). Real LLM model-backed loop: <b>Not Run</b>.</p>
+
 
 {% for s in summary.scenarios %}
 <div class="scenario-box">

@@ -495,28 +495,49 @@ def generate_unicode_acknowledgment_pdf(cur, app_id):
 
     pdf = FPDF()
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 14)
-    pdf.cell(0, 10, "GOVERNMENT OF PURVANCHAL", ln=1, align="C")
-    pdf.set_font("Helvetica", "", 11)
-    pdf.cell(0, 8, "Department of Social Welfare", ln=1, align="C")
-    pdf.cell(0, 8, "Old Age Pension Scheme - Acknowledgment Receipt", ln=1, align="C")
-    pdf.ln(4)
-    pdf.line(10, 36, 200, 36)
+
+    # Configure UTF-8 fonts with fallback support for Bengali / Assamese
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    roboto_path = os.path.join(base_dir, "fonts", "Roboto.ttf")
+    noto_path = os.path.join(base_dir, "fonts", "NotoSansBengali.ttf")
+
+    has_unicode_fonts = os.path.exists(roboto_path) and os.path.exists(noto_path)
+    if has_unicode_fonts:
+        pdf.add_font("Roboto", "", roboto_path)
+        pdf.add_font("NotoBengali", "", noto_path)
+        pdf.set_font("Roboto", "", 14)
+        pdf.set_fallback_fonts(["NotoBengali"])
+        header_font = "Roboto"
+    else:
+        pdf.set_font("Helvetica", "B", 14)
+        header_font = "Helvetica"
+
+    pdf.cell(0, 10, "GOVERNMENT OF PURVANCHAL", align="C")
+    pdf.ln(10)
+    pdf.set_font(header_font, "", 11)
+    pdf.cell(0, 8, "Department of Social Welfare", align="C")
+    pdf.ln(8)
+    pdf.cell(0, 8, "Old Age Pension Scheme - Acknowledgment Receipt", align="C")
+    pdf.ln(12)
+    pdf.line(10, 42, 200, 42)
 
     labels = ["Application No", "Applicant Name", "Mobile", "Date of Birth",
               "Village", "Block", "Bank Account", "IFSC", "Submitted At", "Status"]
 
-    pdf.set_font("Helvetica", "", 10)
+    pdf.set_font(header_font, "", 10)
     for label, val in zip(labels, row):
         pdf.cell(60, 8, label, border=1)
         val_str = str(val or "")
-        try:
-            val_clean = val_str.encode("latin-1", "replace").decode("latin-1")
-        except Exception:
-            val_clean = "?"
-        pdf.cell(0, 8, val_clean, border=1, ln=1)
+        if not has_unicode_fonts:
+            try:
+                val_str = val_str.encode("latin-1", "replace").decode("latin-1")
+            except Exception:
+                val_str = "?"
+        pdf.cell(0, 8, val_str, border=1)
+        pdf.ln(8)
 
     pdf.ln(6)
-    pdf.set_font("Helvetica", "I", 9)
+    pdf.set_font(header_font, "", 9)
     pdf.multi_cell(0, 5, "This is a computer-generated acknowledgment. Processing SLA as per the Purvanchal Right to Public Services Act (15 days) applies.")
     return bytes(pdf.output())
+

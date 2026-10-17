@@ -134,20 +134,23 @@ def apply():
         return redirect(url_for("index"))
 
     if request.method == "POST":
-        # Clear previous session data when beginning a fresh application
-        for key in list(session.keys()):
-            if key != "_csrf_token":
-                session.pop(key, None)
-
         mobile = request.form.get("mobile", "").strip()
         captcha = request.form.get("captcha", "")
+        expected_captcha = session.get("captcha_answer")
+
         try:
-            captcha_ok = int(captcha) == session.get("captcha_answer")
+            captcha_ok = (expected_captcha is not None) and (int(captcha) == int(expected_captcha))
         except (ValueError, TypeError):
             captcha_ok = False
+
         if not captcha_ok:
             flash("Security check answer is incorrect. Please try again.")
             return render_template("apply.html", captcha_q=make_captcha())
+
+        # Clear previous session application data once captcha passes
+        for key in list(session.keys()):
+            if key not in ("_csrf_token",):
+                session.pop(key, None)
 
         if len(mobile) != 10 or not mobile.isdigit():
             flash("Please enter a valid 10-digit mobile number.")

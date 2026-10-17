@@ -1,0 +1,67 @@
+{
+  "suite": "Citizen Browser Application Flow",
+  "steps": [
+    {
+      "name": "GET /apply form rendering",
+      "passed": true,
+      "detail": "Found CSRF token and CAPTCHA question (9+6=15)"
+    },
+    {
+      "name": "Invalid CAPTCHA security check",
+      "passed": true,
+      "detail": "Rejected with 'Security check answer is incorrect'"
+    },
+    {
+      "name": "Invalid CSRF token protection",
+      "passed": true,
+      "detail": "Blocked state change with 302 and flash security alert"
+    },
+    {
+      "name": "Step 1: Submit mobile & captcha",
+      "passed": true,
+      "detail": "Sent OTP for mobile 9863288726, redirected to /verify"
+    },
+    {
+      "name": "Simulated SMS Gateway OTP delivery",
+      "passed": true,
+      "detail": "Retrieved OTP 117780 for 9863288726"
+    },
+    {
+      "name": "Step 1b: Verify OTP",
+      "passed": true,
+      "detail": "OTP verified, redirected to Step 2 (/form/1)"
+    },
+    {
+      "name": "Step 2: Personal details",
+      "passed": true,
+      "detail": "Saved Unicode name & DOB (Age 68), redirected to /form/2"
+    },
+    {
+      "name": "Step 3: Address details",
+      "passed": true,
+      "detail": "Saved village & valid block, redirected to /form/3"
+    },
+    {
+      "name": "Step 4: Bank details",
+      "passed": true,
+      "detail": "Saved valid 13-digit account & IFSC, redirected to /upload"
+    },
+    {
+      "name": "Step 5: Document upload",
+      "passed": true,
+      "detail": "Uploaded PDF proof, draft doc_ref linked, redirected to /declaration"
+    },
+    {
+      "name": "Step 6: Statutory declaration & submission",
+      "passed": true,
+      "detail": "Application successfully submitted! Assigned No: SSP26591771"
+    },
+    {
+      "name": "Acknowledgment PDF Unicode inspection",
+      "passed": true,
+      "detail": "Verified authentic Bengali/Assamese and Latin text rendering in 16861 byte PDF"
+    }
+  ],
+  "passed": 12,
+  "failed": 0
+}
