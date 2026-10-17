@@ -14,10 +14,13 @@ import sys
 import configparser
 from datetime import datetime, timedelta
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
 import db
 import services
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 config = configparser.ConfigParser()
 CONFIG_PATH = os.path.join(BASE_DIR, "config", "app.ini")
 if os.path.exists(CONFIG_PATH):
