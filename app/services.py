@@ -12,6 +12,7 @@ import random
 import hashlib
 import secrets
 from datetime import datetime, date, timedelta
+from typing import Any, Dict, Optional
 from zoneinfo import ZoneInfo
 from fpdf import FPDF
 
@@ -170,7 +171,7 @@ def get_citizen_applications(cur, mobile):
     return [dict(zip(cols, row)) for row in rows]
 
 
-def get_citizen_draft(cur, mobile):
+def get_citizen_draft(cur, mobile) -> dict[str, Any]:
     p = "%s" if cur.__class__.__module__ != 'sqlite3' else "?"
     cur.execute(f"SELECT draft_data, doc_ref, version, updated_at FROM citizen_drafts WHERE mobile = {p}", (mobile,))
     row = cur.fetchone()
@@ -182,22 +183,27 @@ def get_citizen_draft(cur, mobile):
             data = json.loads(raw_data)
         except Exception:
             data = {}
+    elif isinstance(raw_data, dict):
+        data = raw_data
     else:
-        data = raw_data or {}
-    return {"draft_data": data, "doc_ref": doc_ref, "version": version or 1, "updated_at": updated_at}
+        data = {}
+    ver_int = int(version) if version is not None else 1
+    return {"draft_data": data, "doc_ref": doc_ref, "version": ver_int, "updated_at": updated_at}
 
 
 def save_citizen_draft(cur, mobile, draft_updates, doc_ref=None):
     current = get_citizen_draft(cur, mobile)
-    data: dict[str, Any] = dict(current.get("draft_data") or {})
+    raw_dict = current.get("draft_data")
+    data: dict[str, Any] = dict(raw_dict) if isinstance(raw_dict, dict) else {}
     data.update(draft_updates)
     if doc_ref is not None:
         current_doc = doc_ref
     else:
         current_doc = current.get("doc_ref")
 
-    current_ver = current.get("version")
-    new_version = int(current_ver or 1) + 1
+    raw_ver = current.get("version")
+    ver_val: int = int(raw_ver) if isinstance(raw_ver, (int, str)) else 1
+    new_version = ver_val + 1
     p = "%s" if cur.__class__.__module__ != 'sqlite3' else "?"
     serialized_data = json.dumps(data) if cur.__class__.__module__ == 'sqlite3' else json.dumps(data)
     
